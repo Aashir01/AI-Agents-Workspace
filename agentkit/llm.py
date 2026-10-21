@@ -266,8 +266,8 @@ def say(text: str) -> LLMResponse:
     return LLMResponse(text=text, content=[{"type": "text", "text": text}])
 
 
-def call(name: str, **args: Any) -> LLMResponse:
-    return call_many((name, args))
+def call(tool_name: str, /, **args: Any) -> LLMResponse:
+    return call_many((tool_name, args))
 
 
 def call_many(*calls: tuple[str, dict[str, Any]], text: str = "") -> LLMResponse:

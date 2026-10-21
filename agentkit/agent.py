@@ -160,6 +160,7 @@ class Agent:
         if self.guardrails and self.guardrails.output_guards:
             ctx = dict(context or {})
             ctx.setdefault("sources", [out for _, out in calls])
+            ctx.setdefault("tools_used", [c.name for c, _ in calls])
             g = self.guardrails.check_output(text, ctx)
             self._trace_guard("output", g)
             if g.action == "block":
