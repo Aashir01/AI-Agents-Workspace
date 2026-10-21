@@ -241,7 +241,7 @@ class SDRPipeline:
             schema=ManagerPick)
 
     def _send_tool(self, c: dict[str, Any]):
-        outbox, crm, icp = self.outbox, self.crm, self.icp
+        outbox, crm = self.outbox, self.crm
 
         @tool(requires_approval=True)
         def send_email(to: str, subject: str, body: str) -> dict:

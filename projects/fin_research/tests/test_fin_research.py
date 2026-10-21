@@ -2,7 +2,7 @@ import json
 
 import pytest
 
-from agentkit import AutoApprover, MockLLM
+from agentkit import MockLLM
 from agentkit.hitl import ApprovalQueue, QueueApprover
 from fin_research.agents import StockPickerCrew, Trader, mock_policy, news_digest
 from fin_research.market import SampleMarket, metrics, rsi
