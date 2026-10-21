@@ -37,20 +37,23 @@ class Report(BaseModel):
 
 
 def to_markdown(r: Report) -> str:
-    out = [f"# {r.title}", f"_{r.subtitle}_" if r.subtitle else "", f"_Generated {date.today().isoformat()}_",
-           "## Executive summary", r.executive_summary]
+    def bullets(items: list[str], numbered: bool = False) -> str:
+        return "\n".join(f"{i}. {x}" if numbered else f"- {x}" for i, x in enumerate(items, 1))
+
+    blocks = [f"# {r.title}", f"_{r.subtitle}_" if r.subtitle else "", "## Executive summary", r.executive_summary]
     if r.key_findings:
-        out += ["## Key findings", *[f"- {k}" for k in r.key_findings]]
+        blocks += ["## Key findings", bullets(r.key_findings)]
     for s in r.sections:
-        out += [f"## {s.heading}", s.body, *[f"- {b}" for b in s.bullets]]
+        blocks += [f"## {s.heading}", s.body, bullets(s.bullets) if s.bullets else ""]
     for t in r.tables:
-        out += [f"### {t.title}", "| " + " | ".join(t.columns) + " |", "|" + "---|" * len(t.columns),
-                *["| " + " | ".join(row) + " |" for row in t.rows]]
+        blocks += [f"### {t.title}", "\n".join(["| " + " | ".join(t.columns) + " |", "|" + "---|" * len(t.columns),
+                                                 *["| " + " | ".join(row) + " |" for row in t.rows]])]
     if r.recommendations:
-        out += ["## Recommendations", *[f"{i}. {x}" for i, x in enumerate(r.recommendations, 1)]]
+        blocks += ["## Recommendations", bullets(r.recommendations, numbered=True)]
     if r.sources:
-        out += ["## Sources", *[f"{i}. {s.title} {s.url}".strip() for i, s in enumerate(r.sources, 1)]]
-    return "\n\n".join(x for x in out if x != "")
+        blocks += ["## Sources", bullets([f"{s.title} {s.url}".strip() for s in r.sources], numbered=True)]
+    blocks.append(f"_Generated {date.today().isoformat()}_")
+    return "\n\n".join(b for b in blocks if b) + "\n"
 
 
 def to_pdf(r: Report, path: str | Path) -> Path:

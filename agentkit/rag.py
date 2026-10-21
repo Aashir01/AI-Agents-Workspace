@@ -53,7 +53,9 @@ SYNONYMS: dict[str, list[str]] = {
     "open": ["hours"], "opening": ["hours"], "close": ["hours"], "when": ["hours"],
     "ship": ["shipping", "delivery"], "deliver": ["shipping", "delivery"], "arrive": ["delivery", "shipping"],
     "insurance": ["insurance", "coverage"], "pay": ["payment"], "parking": ["parking", "park"],
-    "rent": ["rental", "lease"], "deposit": ["deposit", "security"], "pet": ["pets", "animal"],
+    "rent": ["rental", "lease"], "player": ["vendors", "competitors", "companies"],
+    "competit": ["competitors", "vendors", "platforms"], "founder": ["founded"], "market size": ["billion", "estimate"],
+    "risk": ["risks", "regulation"], "growth": ["growing", "percent"], "launch": ["launched", "announced", "expanded"], "deposit": ["deposit", "security"], "pet": ["pets", "animal"],
 }
 
 
@@ -124,6 +126,10 @@ def chunk_document(doc: Document, max_words: int = 160, overlap: int = 30) -> li
     sections: list[tuple[str, str]] = []
     current, buf = "", []
     for line in doc.text.splitlines():
+        src = re.match(r"^Source:\s*(\S+)\s*$", line)
+        if src:  # provenance line -> metadata, not content
+            doc.metadata.setdefault("source_url", src.group(1))
+            continue
         m = re.match(r"^#{1,6}\s+(.*)", line)
         if m:
             if buf:
@@ -332,3 +338,26 @@ class KnowledgeBase:
             return "No relevant passages found in the knowledge base."
         return "\n\n".join(f"[{i + 1}] (source: {h.chunk.citation()}; relevance {h.score:.2f})\n{h.chunk.text}"
                            for i, h in enumerate(hits))
+
+
+def extractive_answer(query: str, hits: list[Hit], max_sentences: int = 3) -> list[tuple[str, Chunk]]:
+    """Pick the sentences that best answer ``query`` (used by offline policies and as a cheap summariser)."""
+    q = set(terms(expand_query(query)))
+    scored = []
+    for rank, h in enumerate(hits):
+        head = set(terms(h.chunk.section))
+        for sent in re.split(r"(?<=[.!?])\s+", h.chunk.text.strip()):
+            st = set(terms(sent))
+            score = len(q & st) + 1.5 * len(q & head) - 0.3 * rank
+            if st:
+                scored.append((score, sent, h.chunk))
+    scored.sort(key=lambda x: -x[0])
+    out, seen = [], set()
+    for score, sent, ch in scored:
+        if score <= 0 or sent in seen:
+            continue
+        seen.add(sent)
+        out.append((sent, ch))
+        if len(out) >= max_sentences:
+            break
+    return out
