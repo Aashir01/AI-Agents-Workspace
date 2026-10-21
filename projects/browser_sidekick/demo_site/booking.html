@@ -1,0 +1,8 @@
+<!doctype html><html><head><meta charset="utf-8"><title>Bella Vista - Book a table</title><style>body{font-family:system-ui,sans-serif;max-width:760px;margin:2rem auto;padding:0 16px}table{border-collapse:collapse;width:100%}td,th{border:1px solid #ccc;padding:6px}label{display:block;margin:.5rem 0}</style></head><body>
+<h1>Bella Vista - Book a table</h1><form id="booking" onsubmit="event.preventDefault();const g=document.getElementById('guests').value,d=document.getElementById('date').value,t=document.getElementById('time').value,n=document.getElementById('bname').value;document.getElementById('confirmation').textContent=(g&&d&&t&&n)?('Confirmed: table for '+g+' on '+d+' at '+t+' for '+n+'. Ref BV-'+d.replaceAll('-','').slice(4)+t.replace(':','')):'Please complete all fields';">
+<label>Guests <select id="guests"><option value="">-</option><option>1</option><option>2</option><option>3</option><option>4</option><option>6</option></select></label>
+<label>Date <input id="date" type="date"></label>
+<label>Time <select id="time"><option value="">-</option><option>18:00</option><option>18:30</option><option>19:00</option><option>19:30</option><option>20:00</option></select></label>
+<label>Name for booking <input id="bname"></label>
+<label>Card number (deposit) <input id="card" autocomplete="cc-number"></label>
+<button type="submit" id="confirm">Confirm booking</button></form><p id="confirmation" role="status"></p></body></html>

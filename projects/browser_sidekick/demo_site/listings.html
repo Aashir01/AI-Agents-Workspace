@@ -1,0 +1,11 @@
+<!doctype html><html><head><meta charset="utf-8"><title>Business directory</title><style>body{font-family:system-ui,sans-serif;max-width:760px;margin:2rem auto;padding:0 16px}table{border-collapse:collapse;width:100%}td,th{border:1px solid #ccc;padding:6px}</style></head><body>
+<h1>Business directory</h1><table id="biz"><thead><tr><th>Name</th><th>Category</th><th>City</th><th>Rating</th></tr></thead><tbody></tbody></table>
+<p><a id="next" href="#">Next page</a></p>
+<script>
+const all=[["Harbor Dental","Dentist","Seattle","4.8"],["Summit PT","Physio","Denver","4.6"],["Greenleaf Peds","Pediatrics","Austin","4.9"],
+["Coastline PM","Property","San Diego","3.9"],["Peak Outdoor","Retail","Boulder","4.4"],["Lumina Skin","Beauty","London","4.2"],
+["Brightway Realty","Real estate","Phoenix","4.5"],["Bella Vista","Restaurant","Portland","4.7"]];
+const page=+(new URLSearchParams(location.search).get('page')||1),per=3,rows=all.slice((page-1)*per,page*per);
+document.querySelector('#biz tbody').innerHTML=rows.map(r=>'<tr>'+r.map(c=>'<td>'+c+'</td>').join('')+'</tr>').join('');
+const n=document.getElementById('next'); if(page*per<all.length){n.href='listings.html?page='+(page+1)}else{n.remove()}
+</script></body></html>
