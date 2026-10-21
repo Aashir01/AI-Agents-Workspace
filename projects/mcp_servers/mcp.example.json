@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "crm": {"command": "python", "args": ["-m", "mcp_servers", "crm"]},
+    "erp": {"command": "python", "args": ["-m", "mcp_servers", "erp"], "env": {"MCP_ROLE": "readonly"}},
+    "warehouse": {"command": "python", "args": ["-m", "mcp_servers", "sql", "--db", "~/.ai-agents-workspace/erp.sqlite3"]},
+    "playwright": {"command": "npx", "args": ["@playwright/mcp@latest", "--headless"]}
+  }
+}

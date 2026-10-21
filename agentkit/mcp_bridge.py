@@ -69,7 +69,11 @@ def tools_from_server(server: Any, prefix: str = "", approval_for: set[str] | No
     tools = []
     for t in listed:
         def caller(args, _name=t.name):
-            return _result_text(_run_sync(server.call_tool(_name, args)))
+            try:
+                result = _run_sync(server.call_tool(_name, args))
+            except Exception as e:  # in-process servers raise instead of returning is_error
+                raise RuntimeError(str(e)) from None
+            return _result_text(result)
 
         tools.append(_MCPTool(prefix + t.name, t.description or t.name, t.input_schema, caller,
                               t.name in approval_for))
