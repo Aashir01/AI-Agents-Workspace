@@ -1,0 +1,16 @@
+{
+  "vendors": {
+    "Acme Office Supplies Ltd": {"bank_account": "0012345678", "routing": "021000021", "phone": "+1 555 0100"},
+    "CloudHost Solutions LLC": {"bank_account": "5544332211", "routing": "026009593", "phone": "+1 555 0177"}
+  },
+  "purchase_orders": {
+    "PO-7781": {"vendor": "Acme Office Supplies Ltd", "amount": 6000.00, "status": "open"},
+    "PO-8100": {"vendor": "BrightLight Electrical Services", "amount": 9000.00, "status": "closed"}
+  },
+  "paid_invoices": ["INV-0999", "BL-71"],
+  "salary_bands": {
+    "Software Engineer": [110000, 150000],
+    "Senior Software Engineer": [150000, 195000],
+    "Engineering Manager": [180000, 230000]
+  }
+}

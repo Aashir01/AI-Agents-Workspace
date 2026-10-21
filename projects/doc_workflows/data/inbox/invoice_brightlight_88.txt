@@ -1,0 +1,17 @@
+INVOICE
+BrightLight Electrical Services
+Invoice Number: BL-88
+Invoice Date: 2026-10-12
+Due Date: 2026-10-05
+PO Number: PO-9999
+Bill To: NovaGear Inc.
+
+Description | Qty | Unit Price | Amount
+Warehouse lighting retrofit | 1 | 8200.00 | 8200.00
+Emergency call-out | 2 | 350.00 | 750.00
+
+Subtotal: 8950.00
+Tax (8%): 716.00
+Total: 9666.00
+Currency: USD
+Bank: Coastal Bank, Account 9988776655, Routing 121000358

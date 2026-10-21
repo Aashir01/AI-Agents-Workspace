@@ -1,0 +1,18 @@
+INVOICE
+Acme Office Supplies Ltd
+Invoice Number: INV-1042
+Invoice Date: 2026-10-01
+Due Date: 2026-10-31
+PO Number: PO-7781
+Bill To: NovaGear Inc.
+
+Description | Qty | Unit Price | Amount
+Ergonomic chair | 10 | 249.00 | 2490.00
+Standing desk | 5 | 520.00 | 2600.00
+Monitor arm | 10 | 45.00 | 450.00
+
+Subtotal: 5540.00
+Tax (8%): 443.20
+Total: 5983.20
+Currency: USD
+Bank: First National, Account 0012345678, Routing 021000021
