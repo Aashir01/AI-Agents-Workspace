@@ -1,0 +1,233 @@
+{
+ "companies": [
+  {
+   "name": "Harborview Dental Partners",
+   "domain": "harborviewdental.com",
+   "industry": "healthcare",
+   "size": 85,
+   "country": "US",
+   "description": "A group of 6 dental clinics in Seattle offering family and cosmetic dentistry.",
+   "signals": [
+    "Hiring 3 front-desk receptionists",
+    "Opened a 6th clinic in Bellevue in September 2026",
+    "Google reviews mention long phone hold times"
+   ],
+   "tech": [
+    "Dentrix",
+    "Weave"
+   ],
+   "contact": {
+    "name": "Laura Kim",
+    "title": "Director of Operations",
+    "email": "laura.kim@harborviewdental.com"
+   }
+  },
+  {
+   "name": "Summit Physical Therapy",
+   "domain": "summitpt.com",
+   "industry": "healthcare",
+   "size": 140,
+   "country": "US",
+   "description": "Outpatient physical therapy chain with 11 locations across Colorado.",
+   "signals": [
+    "Announced Series B funding of $18M in August 2026",
+    "Job post for a patient-access manager",
+    "Launching online booking in Q1 2027"
+   ],
+   "tech": [
+    "WebPT",
+    "Salesforce"
+   ],
+   "contact": {
+    "name": "Diego Alvarez",
+    "title": "VP Patient Experience",
+    "email": "diego@summitpt.com"
+   }
+  },
+  {
+   "name": "Greenleaf Pediatrics",
+   "domain": "greenleafpeds.org",
+   "industry": "healthcare",
+   "size": 40,
+   "country": "US",
+   "description": "Independent pediatric practice in Austin with after-hours nurse line.",
+   "signals": [
+    "Patient survey cites difficulty reaching the clinic after 5pm"
+   ],
+   "tech": [
+    "athenahealth"
+   ],
+   "contact": {
+    "name": "Rachel Owens",
+    "title": "Practice Manager",
+    "email": "rachel@greenleafpeds.org"
+   }
+  },
+  {
+   "name": "Brightway Realty Group",
+   "domain": "brightwayrealty.com",
+   "industry": "real_estate",
+   "size": 60,
+   "country": "US",
+   "description": "Residential brokerage with 45 agents in Phoenix.",
+   "signals": [
+    "Listing volume up 22% year over year",
+    "Hiring an inside sales coordinator"
+   ],
+   "tech": [
+    "Follow Up Boss",
+    "Zillow Premier Agent"
+   ],
+   "contact": {
+    "name": "Tom Becker",
+    "title": "Managing Broker",
+    "email": "tom@brightwayrealty.com"
+   }
+  },
+  {
+   "name": "Coastline Property Management",
+   "domain": "coastlinepm.com",
+   "industry": "real_estate",
+   "size": 210,
+   "country": "US",
+   "description": "Manages 4,000 rental units in San Diego.",
+   "signals": [
+    "Tenant portal migration announced",
+    "Maintenance request backlog mentioned in local news"
+   ],
+   "tech": [
+    "AppFolio"
+   ],
+   "contact": {
+    "name": "Aisha Grant",
+    "title": "COO",
+    "email": "aisha.grant@coastlinepm.com"
+   }
+  },
+  {
+   "name": "Peak Outdoor Supply",
+   "domain": "peakoutdoor.co",
+   "industry": "ecommerce",
+   "size": 120,
+   "country": "US",
+   "description": "Direct-to-consumer camping and hiking gear brand.",
+   "signals": [
+    "Black Friday 2025 support tickets tripled",
+    "Expanding shipping to Canada"
+   ],
+   "tech": [
+    "Shopify Plus",
+    "Gorgias"
+   ],
+   "contact": {
+    "name": "Ben Carter",
+    "title": "Head of Customer Experience",
+    "email": "ben@peakoutdoor.co"
+   }
+  },
+  {
+   "name": "Lumina Skincare",
+   "domain": "luminaskin.com",
+   "industry": "ecommerce",
+   "size": 55,
+   "country": "UK",
+   "description": "Clean-beauty skincare brand selling in the UK and EU.",
+   "signals": [
+    "Launched subscription boxes in July 2026",
+    "Trustpilot reviews mention slow replies"
+   ],
+   "tech": [
+    "Shopify",
+    "Zendesk"
+   ],
+   "contact": {
+    "name": "Sophie Turner",
+    "title": "Customer Care Lead",
+    "email": "sophie@luminaskin.com"
+   }
+  },
+  {
+   "name": "Ironclad Manufacturing",
+   "domain": "ironcladmfg.com",
+   "industry": "manufacturing",
+   "size": 1200,
+   "country": "US",
+   "description": "Industrial fastener manufacturer.",
+   "signals": [
+    "Plant expansion in Ohio"
+   ],
+   "tech": [
+    "SAP"
+   ],
+   "contact": {
+    "name": "Greg Holt",
+    "title": "Plant Manager",
+    "email": "greg@ironcladmfg.com"
+   }
+  },
+  {
+   "name": "Tiny Tooth Co",
+   "domain": "tinytooth.co",
+   "industry": "healthcare",
+   "size": 4,
+   "country": "US",
+   "description": "Single-dentist practice.",
+   "signals": [],
+   "tech": [],
+   "contact": {
+    "name": "Ed Moss",
+    "title": "Owner",
+    "email": "ed@tinytooth.co"
+   }
+  },
+  {
+   "name": "Nordic Home Rentals",
+   "domain": "nordichomes.se",
+   "industry": "real_estate",
+   "size": 90,
+   "country": "SE",
+   "description": "Short-term rental operator in Stockholm.",
+   "signals": [
+    "Guest messaging volume up 40%"
+   ],
+   "tech": [
+    "Guesty"
+   ],
+   "contact": {
+    "name": "Erik Lund",
+    "title": "CEO",
+    "email": "erik@nordichomes.se"
+   }
+  }
+ ],
+ "news": {
+  "Harborview Dental Partners": [
+   {
+    "date": "2026-09-14",
+    "headline": "Harborview Dental opens sixth clinic in Bellevue",
+    "url": "https://example.com/news/harborview-bellevue"
+   }
+  ],
+  "Summit Physical Therapy": [
+   {
+    "date": "2026-08-03",
+    "headline": "Summit PT raises $18M Series B to expand across the Mountain West",
+    "url": "https://example.com/news/summit-series-b"
+   }
+  ],
+  "Peak Outdoor Supply": [
+   {
+    "date": "2026-10-01",
+    "headline": "Peak Outdoor begins shipping to Canada",
+    "url": "https://example.com/news/peak-canada"
+   }
+  ],
+  "Coastline Property Management": [
+   {
+    "date": "2026-09-20",
+    "headline": "San Diego renters frustrated by maintenance delays",
+    "url": "https://example.com/news/sd-maintenance"
+   }
+  ]
+ }
+}

@@ -5,6 +5,7 @@ import functools
 import json
 import os
 import sqlite3
+import threading
 import time
 from pathlib import Path
 from typing import Any, Callable
@@ -43,29 +44,35 @@ class Guard:
     def __init__(self, db: sqlite3.Connection, server: str, role: str | None = None) -> None:
         self.db, self.server = db, server
         self.role = role or os.getenv("MCP_ROLE", "readwrite")
+        # One connection is shared by concurrent tool calls; serialise access to it.
+        self.lock = threading.RLock()
 
     def __call__(self, write: bool = False) -> Callable:
         def deco(fn: Callable) -> Callable:
             @functools.wraps(fn)
             def wrapper(*args: Any, **kwargs: Any) -> Any:
-                err = None
-                try:
-                    if write and self.role == "readonly":
-                        raise AccessDenied(f"{fn.__name__} is a write operation; this server is read-only")
-                    return fn(*args, **kwargs)
-                except (ValueError, PermissionError, LookupError) as e:
-                    err = str(e)
-                    # ToolError messages reach the client; other exceptions stay server-side.
-                    raise ToolError(err) from e
-                except Exception as e:
-                    err = repr(e)
-                    raise
-                finally:
-                    self.db.execute("INSERT INTO audit_log(ts,server,tool,args,ok,error) VALUES (?,?,?,?,?,?)",
-                                    (time.time(), self.server, fn.__name__, json.dumps(kwargs, default=str),
-                                     int(err is None), err))
-                    self.db.commit()
+                with self.lock:
+                    return self._call(fn, write, args, kwargs)
 
             return wrapper
 
         return deco
+
+    def _call(self, fn: Callable, write: bool, args: tuple, kwargs: dict) -> Any:
+        err = None
+        try:
+            if write and self.role == "readonly":
+                raise AccessDenied(f"{fn.__name__} is a write operation; this server is read-only")
+            return fn(*args, **kwargs)
+        except (ValueError, PermissionError, LookupError) as e:
+            err = str(e)
+            # ToolError messages reach the client; other exceptions stay server-side.
+            raise ToolError(err) from e
+        except Exception as e:
+            err = repr(e)
+            raise
+        finally:
+            self.db.execute("INSERT INTO audit_log(ts,server,tool,args,ok,error) VALUES (?,?,?,?,?,?)",
+                            (time.time(), self.server, fn.__name__, json.dumps(kwargs, default=str),
+                             int(err is None), err))
+            self.db.commit()
