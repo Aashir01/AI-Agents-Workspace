@@ -34,4 +34,8 @@ python -m doc_workflows contracts/ --out output/legal
 uvicorn doc_workflows.server:app                # POST /documents · GET /queue · POST /queue/{id}/decision · GET /audit
 ```
 
+The API accepts `.txt`, `.md`, `.pdf` and `.eml` uploads up to 20 MB. When `AGENTKIT_API_KEYS` is set,
+every route needs a key and review decisions need an admin key. Items routed to review also appear in the
+[operations dashboard](../dashboard).
+
 Edit `data/master_data.json` (vendors, POs, salary bands) and `data/policies/*.md` (your playbooks) to adapt it.

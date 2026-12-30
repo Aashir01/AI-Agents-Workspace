@@ -56,7 +56,7 @@ class Agent:
         effort: str | None = None,
         max_tokens: int = 16000,
         parallel_tools: bool = True,
-        blocked_message: str = "Sorry, I can't help with that request.",
+        blocked_message: str | dict[str, str] = "Sorry, I can't help with that request.",
     ) -> None:
         self.name = name
         self.instructions = instructions
@@ -70,9 +70,18 @@ class Agent:
         self.effort = effort
         self.max_tokens = max_tokens
         self.parallel_tools = parallel_tools
+        # A dict maps the guard that fired (e.g. "pii", "prompt_injection") to its reply; "default" is the fallback.
         self.blocked_message = blocked_message
 
     # ------------------------------------------------------------------ helpers
+    def _blocked_text(self, outcome: Any) -> str:
+        if isinstance(self.blocked_message, str):
+            return self.blocked_message
+        for r in getattr(outcome, "results", []):
+            if not r.passed and r.guard in self.blocked_message:
+                return self.blocked_message[r.guard]
+        return self.blocked_message.get("default", "Sorry, I can't help with that request.")
+
     def _tool_schemas(self) -> list[dict[str, Any]]:
         return self.registry.schemas() + self.server_tools
 
@@ -119,7 +128,7 @@ class Agent:
                 self._trace_guard("input", g)
                 if not g.passed:
                     status = "handoff" if g.action == "escalate" else "blocked"
-                    return AgentResult(self.blocked_message, messages, status=status, guard=g,
+                    return AgentResult(self._blocked_text(g), messages, status=status, guard=g,
                                        handoff_reason="; ".join(g.reasons) if status == "handoff" else None)
                 user_input = g.text
             messages.append({"role": "user", "content": user_input})
@@ -165,7 +174,7 @@ class Agent:
             g = self.guardrails.check_output(text, ctx)
             self._trace_guard("output", g)
             if g.action == "block":
-                return AgentResult(self.blocked_message, messages, calls, "blocked", guard=g, turns=turn)
+                return AgentResult(self._blocked_text(g), messages, calls, "blocked", guard=g, turns=turn)
             if g.action == "escalate":
                 return AgentResult(g.text, messages, calls, "handoff", handoff_reason="; ".join(g.reasons),
                                    guard=g, turns=turn)

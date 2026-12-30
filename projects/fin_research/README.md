@@ -4,7 +4,7 @@ Stock screening, news summaries, a stock-picker crew, autonomous paper-trading a
 
 **Builds on:** Stock Picker crew (wk 3) · Autonomous Traders (wk 6, MCP market + accounts servers)
 
-> Research tooling only — **not investment advice**. The default market is a deterministic *sample market of
+> Research tooling only, **not investment advice**. The default market is a deterministic *sample market of
 > fictional companies*; install `yfinance` and use `YFinanceMarket` for real data.
 
 ## Components

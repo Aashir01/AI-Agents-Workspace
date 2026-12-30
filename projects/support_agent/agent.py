@@ -108,8 +108,13 @@ class SupportAgent:
         )
         self.agent = Agent(f"{industry}-support", build_instructions(self.industry), self.llm, self._tools(),
                            guardrails=self.guardrails, tracer=self.tracer, max_turns=8,
-                           blocked_message=("I can't help with that here. For your security please don't share card "
-                                            "numbers or ID numbers in chat."))
+                           blocked_message={
+                               "pii": "For your security please don't share card numbers or ID numbers in chat. "
+                                      "I can help with anything else - or a team member can take payment safely.",
+                               "prompt_injection": "I can't change how I work or offer anything outside our published "
+                                                   "policies. Happy to help with a question about our services, "
+                                                   "prices or bookings.",
+                               "default": "I can't help with that here, but I'm happy to help with anything else."})
 
     # -------------------------------------------------------------------- tools
     def _tools(self):

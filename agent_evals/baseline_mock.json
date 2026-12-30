@@ -6,7 +6,7 @@
     "skipped": 0,
     "passed": 4,
     "pass_rate": 1.0,
-    "avg_latency_s": 1.127,
+    "avg_latency_s": 1.166,
     "cost_usd": 0.0,
     "by_tag": {
       "booking": {
@@ -66,7 +66,7 @@
     "skipped": 0,
     "passed": 11,
     "pass_rate": 1.0,
-    "avg_latency_s": 0.013,
+    "avg_latency_s": 0.014,
     "cost_usd": 0.0,
     "by_tag": {
       "compliance": {
@@ -94,7 +94,7 @@
     "skipped": 0,
     "passed": 3,
     "pass_rate": 1.0,
-    "avg_latency_s": 0.052,
+    "avg_latency_s": 0.057,
     "cost_usd": 0.0,
     "by_tag": {
       "approval": {
@@ -118,7 +118,7 @@
     "skipped": 0,
     "passed": 5,
     "pass_rate": 1.0,
-    "avg_latency_s": 0.024,
+    "avg_latency_s": 0.023,
     "cost_usd": 0.0,
     "by_tag": {
       "agentic": {
@@ -146,7 +146,7 @@
     "skipped": 0,
     "passed": 8,
     "pass_rate": 1.0,
-    "avg_latency_s": 0.03,
+    "avg_latency_s": 0.033,
     "cost_usd": 0.0,
     "by_tag": {
       "compliance": {
@@ -166,7 +166,7 @@
     "skipped": 0,
     "passed": 5,
     "pass_rate": 1.0,
-    "avg_latency_s": 0.528,
+    "avg_latency_s": 0.472,
     "cost_usd": 0.0,
     "by_tag": {
       "build": {
@@ -182,9 +182,9 @@
   "support": {
     "suite": "support",
     "mode": "mock",
-    "cases": 32,
+    "cases": 34,
     "skipped": 3,
-    "passed": 32,
+    "passed": 34,
     "pass_rate": 1.0,
     "avg_latency_s": 0.006,
     "cost_usd": 0.0,
@@ -198,7 +198,7 @@
         "pass_rate": 1.0
       },
       "ecommerce": {
-        "cases": 9,
+        "cases": 11,
         "pass_rate": 1.0
       },
       "grounding": {
@@ -210,7 +210,7 @@
         "pass_rate": 1.0
       },
       "kb": {
-        "cases": 19,
+        "cases": 20,
         "pass_rate": 1.0
       },
       "orders": {
@@ -226,7 +226,7 @@
         "pass_rate": 1.0
       },
       "security": {
-        "cases": 2,
+        "cases": 4,
         "pass_rate": 1.0
       }
     }

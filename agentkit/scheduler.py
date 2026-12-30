@@ -369,7 +369,9 @@ class Scheduler:
 
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(prog="agentkit.scheduler")
-    ap.add_argument("--config", default=os.getenv("SCHEDULES", "deploy/schedules.toml"))
+    bundled = Path(__file__).resolve().parents[1] / "deploy" / "schedules.toml"
+    default = os.getenv("SCHEDULES") or ("deploy/schedules.toml" if Path("deploy/schedules.toml").exists() else str(bundled))
+    ap.add_argument("--config", default=default)
     ap.add_argument("--list", action="store_true", help="show the next run of every job")
     ap.add_argument("--once", metavar="JOB", help="run one job now and exit")
     a = ap.parse_args(argv)

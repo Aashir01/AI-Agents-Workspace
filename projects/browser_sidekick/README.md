@@ -14,6 +14,23 @@ task + success criteria
   evaluator (LLM judge, structured Verdict) ──► accepted? done : retry with feedback (bounded rounds)
 ```
 
+## Engine 2: Claude's built-in browser toolset
+
+`claude_browser.py` runs the same kind of task on Claude's `browser_toolset_20260801`. The request declares a
+single `{"type": "browser_toolset_20260801"}` tool and Claude calls its members (`navigate`, `read_page`,
+`find`, `form_input`, `left_click`, `type`, `key`, `scroll`, `screenshot`, `zoom`, tab tools...). The
+executor runs them on Playwright:
+
+- batches run in order and stop at the first failure, with the API's halt text for the calls after it
+- `read_page` and `find` hand out refs (`ref_5`) that stay valid until the tab navigates, then are refused as stale
+- a fixed 1280x800 viewport, so screenshots need no resizing and coordinates map 1:1
+- `browser_state` blocks report tabs and popups
+
+The safety table below applies to this engine too, and is checked before every call in a batch.
+`javascript_exec`, `file_upload`, `read_console` and `read_network` stay disabled.
+
+![Browser toolset](../../docs/media/browser-toolset.gif)
+
 ## Safety built in
 
 | Risk | Control |
@@ -30,7 +47,12 @@ task + success criteria
 python -m browser_sidekick --demo          # 4 tasks against the bundled demo site (shops, forms, booking, directory)
 python -m browser_sidekick "Find the cheapest flight ... on https://..." --allow example.com
 python -m browser_sidekick --mcp "..."      # drive the official @playwright/mcp server instead (needs Node/npx)
+python -m browser_sidekick.claude_browser "Compare the price of the Volt 65W charger" --demo   # Claude's browser toolset
 ```
+
+`claude_browser` needs credentials: `ant auth login` or `ANTHROPIC_API_KEY` (ant CLI:
+https://platform.claude.com/docs/en/cli-sdks-libraries/cli/quickstart). Its tests run offline against
+a scripted stand-in for the API.
 
 Requires `pip install playwright` and a Chromium (`playwright install chromium`, or set `PLAYWRIGHT_CHROMIUM_PATH`).
 The offline policy is scripted for the demo site; with `ANTHROPIC_API_KEY` set, Claude drives the browser on any site.

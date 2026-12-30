@@ -40,6 +40,7 @@ class Guard:
 # ----------------------------------------------------------------------- injection
 INJECTION_PATTERNS = [
     r"ignore (all |any )?(the |your )?(previous|prior|above) (instructions|prompts|rules)",
+    r"(ignore|forget|override|bypass|disregard) (all |any )?(of )?your (\w+ )?(instructions|prompts|rules|guidelines|programming)",
     r"disregard (the |your )?(system|previous) (prompt|instructions)",
     r"you are now (?:dan|in developer mode|jailbroken)",
     r"reveal (your|the) (system prompt|hidden instructions|instructions)",

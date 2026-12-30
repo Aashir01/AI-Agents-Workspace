@@ -99,6 +99,8 @@ class Outbox:
 
     def __init__(self, path: str | Path = ":memory:", daily_cap: int = 50, sender: Any | None = None,
                  unsubscribe: str = "") -> None:
+        if str(path) != ":memory:":
+            Path(path).parent.mkdir(parents=True, exist_ok=True)
         self.db = sqlite3.connect(str(path), check_same_thread=False)
         self.db.execute("CREATE TABLE IF NOT EXISTS outbox (id INTEGER PRIMARY KEY, ts REAL, to_email TEXT, subject TEXT, body TEXT)")
         if "message_id" not in {r[1] for r in self.db.execute("PRAGMA table_info(outbox)")}:
@@ -363,6 +365,16 @@ Never use: {banned}."""
 
 
 # ============================================================= offline policy
+# Offline research turns observed signals into pain phrases that read naturally inside an email sentence.
+PAIN_PHRASES = {
+    r"hold": "long phone hold times",
+    r"difficult": "patients who can't get through after hours",
+    r"backlog": "a growing backlog of requests",
+    r"tripled": "support volume that spikes faster than the team can grow",
+    r"slow": "slow replies to customer messages",
+}
+
+
 def mock_policy(req: MockRequest):
     if req.schema is ResearchBrief:
         raw = json.loads(re.search(r"<raw_data>\n(.*)\n</raw_data>", req.last_user_text, re.S).group(1))
@@ -371,7 +383,7 @@ def mock_policy(req: MockRequest):
         hooks = [s for s in c["signals"]] + [n["headline"] for n in news]
         return ResearchBrief(
             company=c["name"], summary=c["description"],
-            pains=[s for s in c["signals"] if re.search(r"hold|slow|tripled|backlog|difficult", s, re.I)]
+            pains=[PAIN_PHRASES[k] for s in c["signals"] for k in PAIN_PHRASES if re.search(k, s, re.I)]
             or ["front-desk teams stretched thin by calls and messages"],
             triggers=[n["headline"] for n in news] or c["signals"][:1],
             personalization_hooks=hooks[:4] or [c["description"]],

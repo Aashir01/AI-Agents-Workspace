@@ -29,5 +29,5 @@ python -m deep_research "AI support vendors" --mode competitor --previous output
 ```
 
 With `ANTHROPIC_API_KEY` set, researchers use Claude's live web search and web fetch (with citations).
-Offline, they search the sample library in `data/corpus/` — **synthetic, illustrative data** for demos and tests;
+Offline, they search the sample library in `data/corpus/`: **synthetic, illustrative data** for demos and tests;
 drop your own PDFs/Markdown there to research internal documents.
