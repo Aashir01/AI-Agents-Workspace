@@ -1,0 +1,37 @@
+# Scheduled agent runs (python -m agentkit.scheduler --config deploy/schedules.toml --list)
+timezone = "UTC"
+output_dir = "/data/reports"
+
+[[job]]
+name = "competitor-report"
+cron = "13 7 * * 1-5"          # weekdays 07:13
+run = "research_report"
+args = { topic = "AI customer support vendors", mode = "competitor" }
+deliver = ["slack"]
+
+[[job]]
+name = "morning-portfolio"
+cron = "41 12 * * 1-5"         # weekdays 12:41 UTC, before the US open
+run = "portfolio_summary"
+args = { db = "/data/accounts.sqlite3" }
+deliver = ["slack"]
+
+[[job]]
+name = "weekly-sdr-batch"
+cron = "7 14 * * 1"            # Mondays; drafts wait for approval in the dashboard
+run = "sdr_batch"
+args = { limit = 20, crm_db = "/data/sdr_crm.sqlite3" }
+deliver = ["slack"]
+
+[[job]]
+name = "document-inbox"
+cron = "*/15 * * * *"
+run = "document_inbox"
+args = { folder = "/data/inbox" }
+
+[[job]]
+name = "nightly-evals"
+cron = "23 3 * * *"
+run = "evals"
+args = { min_pass = 0.9 }
+deliver = ["slack"]

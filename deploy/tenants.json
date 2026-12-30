@@ -1,0 +1,5 @@
+{
+  "brightside": {"industry": "clinic", "public_id": "pk_brightside"},
+  "keystone": {"industry": "real_estate", "public_id": "pk_keystone"},
+  "northwind": {"industry": "ecommerce", "public_id": "pk_northwind"}
+}

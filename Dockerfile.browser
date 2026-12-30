@@ -1,0 +1,11 @@
+# Browser sidekick image: Playwright's base image already has Chromium and its system libraries.
+FROM mcr.microsoft.com/playwright/python:v1.55.0-noble
+ENV PYTHONUNBUFFERED=1
+WORKDIR /app
+COPY pyproject.toml README.md ./
+COPY agentkit ./agentkit
+COPY agent_evals ./agent_evals
+COPY projects ./projects
+RUN pip install ".[browser,otel]"
+ENV AGENTKIT_OPS_DB=/data/ops.sqlite3
+ENTRYPOINT ["python", "-m", "browser_sidekick"]

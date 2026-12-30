@@ -1,0 +1,63 @@
+# Full stack: support API (multi-tenant, voice/SMS), documents API, operations dashboard,
+# scheduler, Postgres + pgvector for knowledge bases, Jaeger for traces.
+#
+#   cp .env.example .env      # add ANTHROPIC_API_KEY etc. (leave empty to run the offline demo)
+#   docker compose up --build
+#
+# support   http://localhost:8000      dashboard http://localhost:8100
+# documents http://localhost:8200      jaeger    http://localhost:16686
+x-app: &app
+  build: .
+  env_file: [{path: .env, required: false}]
+  environment: &env
+    AGENTKIT_OPS_DB: /data/ops.sqlite3
+    MCP_DATA_DIR: /data/mcp
+    DATABASE_URL: postgresql://agent:agent@postgres:5432/agents
+    OTEL_EXPORTER_OTLP_ENDPOINT: http://jaeger:4318
+    OTEL_SERVICE_NAME: ai-agents-workspace
+  volumes: [data:/data]
+  restart: unless-stopped
+
+services:
+  postgres:
+    image: pgvector/pgvector:pg16
+    environment: {POSTGRES_USER: agent, POSTGRES_PASSWORD: agent, POSTGRES_DB: agents}
+    volumes: [pg:/var/lib/postgresql/data]
+    healthcheck: {test: ["CMD-SHELL", "pg_isready -U agent"], interval: 5s, retries: 20}
+
+  jaeger:
+    image: jaegertracing/all-in-one:1.62.0
+    environment: {COLLECTOR_OTLP_ENABLED: "true"}
+    ports: ["16686:16686"]
+
+  support:
+    <<: *app
+    command: uvicorn support_agent.server:app --host 0.0.0.0 --port 8000
+    ports: ["8000:8000"]
+    environment:
+      <<: *env
+      SUPPORT_TENANTS: /app/deploy/tenants.json
+      SUPPORT_DB: /data/appointments.sqlite3
+      SUPPORT_MEMORY_DB: /data/memory.sqlite3
+    volumes: [data:/data, ./deploy:/app/deploy:ro]
+    depends_on: {postgres: {condition: service_healthy}}
+
+  documents:
+    <<: *app
+    command: uvicorn doc_workflows.server:app --host 0.0.0.0 --port 8200
+    ports: ["8200:8200"]
+    environment: {<<: *env, PORT: "8200"}
+
+  dashboard:
+    <<: *app
+    command: uvicorn dashboard.app:app --host 0.0.0.0 --port 8100
+    ports: ["8100:8100"]
+    environment: {<<: *env, PORT: "8100"}
+
+  scheduler:
+    <<: *app
+    command: python -m agentkit.scheduler --config /app/deploy/schedules.toml
+    volumes: [data:/data, ./deploy:/app/deploy:ro]
+    healthcheck: {disable: true}
+
+volumes: {data: {}, pg: {}}
