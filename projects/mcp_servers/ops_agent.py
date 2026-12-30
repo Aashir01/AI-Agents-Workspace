@@ -15,7 +15,7 @@ import sys
 from contextlib import ExitStack
 from typing import Any
 
-from agentkit import Agent, AutoApprover, ConsoleApprover, get_llm
+from agentkit import Agent, AutoApprover, ConsoleApprover, Tracer, get_llm
 from agentkit.hitl import Approver
 from agentkit.llm import MockRequest, call, call_many, say
 from agentkit.mcp_bridge import MCPStdioToolset, tools_from_server
@@ -39,7 +39,7 @@ def build_agent(llm: Any | None = None, approver: Approver | None = None, crm_db
     if erp_db and erp_db != ":memory:":
         tools += tools_from_server(sql_server.create_server(erp_db))
     return Agent("ops-copilot", INSTRUCTIONS, llm or get_llm(mock_policy), tools,
-                 approver=approver or AutoApprover(True), max_turns=10)
+                 approver=approver or AutoApprover(True), max_turns=10, tracer=Tracer(project="mcp_servers"))
 
 
 def mock_policy(req: MockRequest):
@@ -107,7 +107,8 @@ def main() -> None:
                 ts = stack.enter_context(MCPStdioToolset(sys.executable, ["-m", "mcp_servers", name],
                                                          approval_for=WRITE_TOOLS))
                 tools += ts.tools
-            agent = Agent("ops-copilot", INSTRUCTIONS, get_llm(mock_policy), tools, approver=approver)
+            agent = Agent("ops-copilot", INSTRUCTIONS, get_llm(mock_policy), tools, approver=approver,
+                  tracer=Tracer(project="mcp_servers"))
             print(agent.run(q).text)
     else:
         print(build_agent(approver=approver).run(q).text)

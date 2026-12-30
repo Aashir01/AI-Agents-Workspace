@@ -80,7 +80,7 @@ class StockPickerCrew:
         self.market = market
         self.llm = llm or get_llm(mock_policy)
         self.memory_path = Path(memory_path) if memory_path else None
-        self.tracer = tracer or Tracer()
+        self.tracer = tracer or Tracer(project="fin_research")
         self.tools = tools_from_server(create_market_server(market))
 
     def memory(self) -> list[dict[str, Any]]:

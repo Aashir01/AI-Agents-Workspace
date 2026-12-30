@@ -175,7 +175,7 @@ class SoftwareTeam:
     def __init__(self, llm: Any | None = None, max_fix_iterations: int = 3, tracer: Tracer | None = None) -> None:
         self.llm = llm or get_llm(mock_policy)
         self.max_fix = max_fix_iterations
-        self.tracer = tracer or Tracer()
+        self.tracer = tracer or Tracer(project="software_team")
 
     def _agent(self, name: str, prompt: str, tools, turns: int = 15) -> Agent:
         return Agent(name, prompt, self.llm, tools, tracer=self.tracer, max_turns=turns, effort="high", max_tokens=32000)

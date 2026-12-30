@@ -104,7 +104,7 @@ class DeepResearcher:
         self.kb = KnowledgeBase.from_folder(corpus) if corpus else None
         self.max_rounds = max_rounds
         self.max_workers = max_workers
-        self.tracer = tracer or Tracer()
+        self.tracer = tracer or Tracer(project="deep_research")
 
     # ------------------------------------------------------------- plan
     def plan(self, topic: str, mode: str) -> ResearchPlan:

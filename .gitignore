@@ -12,3 +12,4 @@ output/
 *.db
 !projects/**/data/*.db
 .traces/
+reports/

@@ -317,7 +317,7 @@ class KnowledgeBase:
     """Convenience wrapper: build from a folder and format retrieved context with citations."""
 
     def __init__(self, index: VectorIndex | None = None) -> None:
-        self.index = index or VectorIndex()
+        self.index = index if index is not None else VectorIndex()  # an empty index is falsy (len 0)
         self.documents: dict[str, Document] = {}
 
     @classmethod

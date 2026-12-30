@@ -6,6 +6,7 @@ Adding a new vertical is a new profile + a folder of documents.
 """
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -92,5 +93,8 @@ INDUSTRIES: dict[str, Industry] = {
 }
 
 # Shared by all industries: explicit requests for a person, or strong frustration.
+# "talk to a person", "speak with someone", "connect me to an agent", "can I get a human"
+HUMAN_REQUEST_RE = re.compile(r"\b(?:talk|speak|chat|connect)(?: me)? (?:to|with) (?:a |an |the |your )?(?:real |actual |live )?"
+                              r"(?:person|someone|somebody|human|agent|staff|member of staff|receptionist|team)\b", re.I)
 HUMAN_REQUEST = ["human", "real person", "speak to someone", "talk to someone", "agent please", "manager",
                  "representative", "operator", "this is useless", "not helpful", "terrible service", "furious"]

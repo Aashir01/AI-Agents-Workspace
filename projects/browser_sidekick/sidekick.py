@@ -51,7 +51,7 @@ class Sidekick:
         self.browser = Browser(allowed_domains, approver or AutoApprover(True), out_dir=out_dir)
         self.llm = llm or get_llm(mock_worker_policy)
         self.judge = judge_llm or get_llm(mock_judge_policy)
-        self.tracer = tracer or Tracer()
+        self.tracer = tracer or Tracer(project="browser_sidekick")
         self.max_rounds = max_rounds
 
     def close(self) -> None:

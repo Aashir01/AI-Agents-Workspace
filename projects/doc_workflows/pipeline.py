@@ -50,9 +50,9 @@ class DocumentProcessor:
                  policies: Path = DATA / "policies", tracer: Tracer | None = None) -> None:
         self.llm = llm or get_llm(mock_policy)
         self.master = master or json.loads((DATA / "master_data.json").read_text())
-        self.queue = queue or ApprovalQueue()
+        self.queue = queue if queue is not None else ApprovalQueue.shared("doc_workflows")
         self.policies = KnowledgeBase.from_folder(policies)
-        self.tracer = tracer or Tracer()
+        self.tracer = tracer or Tracer(project="doc_workflows")
 
     # --------------------------------------------------------------- steps
     def ingest(self, path: str | Path) -> str | list[dict[str, Any]]:

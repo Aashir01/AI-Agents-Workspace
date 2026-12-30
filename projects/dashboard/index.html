@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Agent operations</title>
+<style>
+:root{--surface-0:#f5f5f4;--surface-1:#ffffff;--text-primary:#191919;--text-secondary:#666666;--line:#e4e4e2;
+  --series-1:#257de0;--good:#008a17;--critical:#c62a2b;--accent:#257de0;color-scheme:light}
+@media (prefers-color-scheme:dark){:root{--surface-0:#111111;--surface-1:#191919;--text-primary:#efefef;
+  --text-secondary:#9c9c9c;--line:#2e2e2e;--series-1:#338ced;--good:#0aac23;--critical:#eb6263;--accent:#338ced;color-scheme:dark}}
+*{box-sizing:border-box}body{margin:0;font:14px/1.45 system-ui,sans-serif;background:var(--surface-0);color:var(--text-primary)}
+header{display:flex;align-items:center;gap:16px;padding:14px 24px;border-bottom:1px solid var(--line);background:var(--surface-1)}
+header h1{font-size:16px;margin:0;font-weight:600}nav{display:flex;gap:4px}
+nav button{background:none;border:0;padding:6px 12px;border-radius:6px;color:var(--text-secondary);cursor:pointer;font:inherit}
+nav button.on{background:var(--surface-0);color:var(--text-primary);font-weight:600}
+#key{margin-left:auto;padding:6px 8px;border:1px solid var(--line);border-radius:6px;background:var(--surface-0);color:inherit;width:220px}
+main{padding:20px 24px;max-width:1200px;margin:0 auto}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;margin-bottom:20px}
+.tile{background:var(--surface-1);border:1px solid var(--line);border-radius:10px;padding:14px 16px}
+.tile .v{font-size:28px;font-weight:600;font-variant-numeric:tabular-nums}.tile .l{color:var(--text-secondary);font-size:12px}
+.card{background:var(--surface-1);border:1px solid var(--line);border-radius:10px;padding:16px;margin-bottom:16px}
+.card h2{font-size:14px;margin:0 0 12px}.row{display:flex;gap:12px;align-items:center;margin-bottom:12px;flex-wrap:wrap}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+th,td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--text-secondary);font-weight:500;font-size:12px}td.n,th.n{text-align:right}
+input.note{width:170px}
+select,input.note{padding:6px 8px;border:1px solid var(--line);border-radius:6px;background:var(--surface-0);color:inherit;font:inherit}
+button.act{padding:5px 10px;border-radius:6px;border:1px solid var(--line);background:var(--surface-0);color:inherit;cursor:pointer;font:inherit}
+button.ok{border-color:var(--good);color:var(--good)}button.no{border-color:var(--critical);color:var(--critical)}
+pre{margin:0;white-space:pre-wrap;word-break:break-word;font-size:12px;max-height:220px;overflow:auto;color:var(--text-secondary)}
+.tag{display:inline-block;padding:1px 7px;border-radius:10px;border:1px solid var(--line);font-size:12px;color:var(--text-secondary)}
+.status-fail::before{content:"✕ ";color:var(--critical)}.status-ok::before{content:"✓ ";color:var(--good)}
+.bars{display:grid;grid-template-columns:minmax(140px,240px) 1fr 90px;gap:6px 10px;align-items:center}
+.bars .lab{color:var(--text-secondary);font-size:12px;text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.bars .val{font-size:12px;font-variant-numeric:tabular-nums}
+.bars .track{height:14px;position:relative}.bars .bar{height:14px;background:var(--series-1);border-radius:0 4px 4px 0;min-width:2px}
+.bars .hit{position:absolute;inset:-4px 0;cursor:default}
+#tip{position:fixed;pointer-events:none;background:var(--surface-1);border:1px solid var(--line);border-radius:6px;padding:6px 8px;
+  font-size:12px;box-shadow:0 2px 8px #0003;display:none;z-index:9}
+.kv{display:grid;grid-template-columns:70px 1fr;gap:2px 8px;font-size:13px}.kv b{color:var(--text-secondary);font-weight:500}
+.body{white-space:pre-wrap;max-height:160px;overflow:auto;font-size:13px;border-left:2px solid var(--line);padding-left:8px;margin-top:4px}
+.muted{color:var(--text-secondary)}a{color:var(--accent);cursor:pointer}.empty{color:var(--text-secondary);padding:12px 0}
+</style></head><body>
+<header><h1>Agent operations</h1>
+<nav><button data-tab="approvals" class="on">Approvals</button><button data-tab="costs">Costs</button>
+<button data-tab="traces">Traces</button><button data-tab="audit">Audit log</button></nav>
+<input id="key" type="password" placeholder="API key (if required)" autocomplete="off"></header>
+<main>
+<div class="tiles" id="tiles"></div>
+<section id="approvals"></section><section id="costs" hidden></section>
+<section id="traces" hidden></section><section id="audit" hidden></section>
+</main><div id="tip"></div>
+<script>
+const $=s=>document.querySelector(s), esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const keyEl=$('#key');keyEl.value=sessionStorage.getItem('k')||'';keyEl.onchange=()=>{sessionStorage.setItem('k',keyEl.value);load()};
+const usd=v=>'$'+(+v||0).toFixed(v>=1?2:4), when=t=>t?new Date(t*1000).toLocaleString():'';
+async function api(path,opt={}){const h={'Content-Type':'application/json'};if(keyEl.value)h['X-API-Key']=keyEl.value;
+  const r=await fetch(path,{...opt,headers:h});if(!r.ok)throw new Error(r.status+' '+(await r.text()));return r.json()}
+function err(el,e){el.innerHTML=`<div class="card"><span class="status-fail">${esc(e.message)}</span>${String(e.message).startsWith('401')?' - enter an API key above.':''}</div>`}
+
+async function tiles(){try{const o=await api('/api/overview');
+  $('#tiles').innerHTML=[['Pending approvals',o.pending],['LLM cost today',usd(o.cost_today)],['LLM cost (all time)',usd(o.cost_total)],
+   ['Projects reporting',o.projects.filter(p=>p.llm_calls).length+' / '+o.projects.length]]
+   .map(([l,v])=>`<div class="tile"><div class="v">${esc(v)}</div><div class="l">${l}</div></div>`).join('')}catch(e){$('#tiles').innerHTML=''}}
+
+async function approvals(){const el=$('#approvals');const st=el.dataset.status||'pending',pr=el.dataset.project||'';
+  try{const items=await api(`/api/queue?status=${st}${pr?'&project='+pr:''}`);const projects=(await api('/api/overview')).projects.map(p=>p.project);
+  el.innerHTML=`<div class="card"><div class="row"><h2 style="margin:0">Queue</h2>
+   <select id="qs">${['pending','approved','rejected','done','resolved',''].map(s=>`<option value="${s}" ${s===st?'selected':''}>${s||'all statuses'}</option>`).join('')}</select>
+   <select id="qp"><option value="">all projects</option>${projects.map(p=>`<option ${p===pr?'selected':''}>${p}</option>`).join('')}</select>
+   <span class="muted">${items.length} item(s)</span></div>
+   ${items.length?`<table><tr><th>#</th><th>Project</th><th>Kind</th><th>Details</th><th>Created</th><th>Status</th><th></th></tr>
+   ${items.map(i=>`<tr><td>${i.id}</td><td>${esc(i.project)}</td><td><span class="tag">${esc(i.kind)}</span></td>
+    <td>${details(i)}${i.resolution?.note?`<div class="muted">Note: ${esc(i.resolution.note)}</div>`:''}</td>
+    <td class="muted">${when(i.created)}</td><td>${esc(i.status)}</td>
+    <td style="width:190px">${i.status==='pending'?`<input class="note" id="n${i.id}" placeholder="note (optional)"><br><br>
+     <button class="act ok" onclick="decide(${i.id},'approved')">Approve</button> <button class="act no" onclick="decide(${i.id},'rejected')">Reject</button>`:''}</td></tr>`).join('')}</table>`
+   :'<div class="empty">Nothing here.</div>'}</div>`;
+  $('#qs').onchange=e=>{el.dataset.status=e.target.value;approvals()};$('#qp').onchange=e=>{el.dataset.project=e.target.value;approvals()};
+  }catch(e){err(el,e)}}
+function details(i){const p=i.payload||{},inp=p.input||{};
+  if(p.tool&&inp.to!==undefined)return `<div class="kv"><b>Action</b><span>${esc(p.tool)}</span><b>To</b><span>${esc(inp.to)}</span><b>Subject</b><span>${esc(inp.subject)}</span></div><div class="body">${esc(inp.body)}</div>`;
+  if(p.tool)return `<div class="kv"><b>Action</b><span>${esc(p.tool)}</span>${p.reason?`<b>Why</b><span>${esc(p.reason)}</span>`:''}</div><pre>${esc(JSON.stringify(inp,null,1))}</pre>`;
+  const keys=Object.entries(p).filter(([k,v])=>typeof v!=='object');const rest=Object.fromEntries(Object.entries(p).filter(([k,v])=>typeof v==='object'));
+  return `<div class="kv">${keys.map(([k,v])=>`<b>${esc(k)}</b><span>${esc(v)}</span>`).join('')}</div>${Object.keys(rest).length?`<pre>${esc(JSON.stringify(rest,null,1))}</pre>`:''}`}
+async function decide(id,status){try{await api('/api/queue/'+id,{method:'POST',body:JSON.stringify({status,note:$('#n'+id).value})});approvals();tiles()}catch(e){alert(e.message)}}
+
+async function costs(){const el=$('#costs');const g=el.dataset.group||'project',d=el.dataset.days||'30';
+  try{const rows=await api(`/api/costs?group=${g}&days=${d}`);const label=r=>g==='agent'?r.project+' / '+r.name:(r[g]??'(none)');
+  const billed=rows.some(r=>r.cost_usd>0);const m=el.dataset.metric||(billed?'cost':'calls');
+  const val=r=>m==='cost'?(r.cost_usd||0):m==='calls'?r.llm_calls:(r.input_tokens||0)+(r.output_tokens||0);
+  const fmt=v=>m==='cost'?usd(v):(+v).toLocaleString()+(m==='calls'?' calls':' tok');const max=Math.max(...rows.map(val),1e-9);
+  el.innerHTML=`<div class="card"><div class="row"><h2 style="margin:0">LLM usage by</h2>
+   <select id="cg">${['project','agent','model','day'].map(x=>`<option ${x===g?'selected':''}>${x}</option>`).join('')}</select>
+   <select id="cm">${[['cost','cost'],['calls','LLM calls'],['tokens','tokens']].map(([v,t])=>`<option value="${v}" ${v===m?'selected':''}>${t}</option>`).join('')}</select>
+   <select id="cd">${[['1','last 24 hours'],['7','last 7 days'],['30','last 30 days'],['3650','all time']].map(([v,t])=>`<option value="${v}" ${v===d?'selected':''}>${t}</option>`).join('')}</select>
+   ${billed?'':'<span class="muted">No billed calls in this range (offline mode runs cost nothing) - showing call counts.</span>'}</div>
+   ${rows.length?`<div class="bars">${rows.map((r,i)=>`<div class="lab">${esc(label(r))}</div>
+     <div class="track"><div class="bar" style="width:${(100*val(r)/max).toFixed(2)}%"></div><div class="hit" data-i="${i}"></div></div>
+     <div class="val">${fmt(val(r))}</div>`).join('')}</div>
+   <h2 style="margin-top:20px">Table</h2><table><tr><th>${g}</th><th class="n">LLM calls</th><th class="n">Input tokens</th><th class="n">Output tokens</th><th class="n">Cost</th><th class="n">Avg latency</th></tr>
+   ${rows.map(r=>`<tr><td>${esc(label(r))}</td><td class="n">${r.llm_calls}</td><td class="n">${(r.input_tokens||0).toLocaleString()}</td>
+    <td class="n">${(r.output_tokens||0).toLocaleString()}</td><td class="n">${usd(r.cost_usd)}</td><td class="n">${r.avg_latency_ms??''} ms</td></tr>`).join('')}</table>`
+   :'<div class="empty">No LLM calls recorded yet. Set AGENTKIT_OPS_DB for the agents and this dashboard to the same file.</div>'}</div>`;
+  el.querySelectorAll('.hit').forEach(h=>{const r=rows[h.dataset.i];h.onmousemove=e=>tip(e,`<b>${esc(label(r))}</b><br>${usd(r.cost_usd)} · ${r.llm_calls} calls<br>${(r.input_tokens||0).toLocaleString()} in / ${(r.output_tokens||0).toLocaleString()} out`);h.onmouseleave=()=>tip()});
+  $('#cg').onchange=e=>{el.dataset.group=e.target.value;costs()};$('#cd').onchange=e=>{el.dataset.days=e.target.value;costs()};$('#cm').onchange=e=>{el.dataset.metric=e.target.value;costs()};
+  }catch(e){err(el,e)}}
+function tip(e,html){const t=$('#tip');if(!e){t.style.display='none';return}t.innerHTML=html;t.style.display='block';t.style.left=(e.clientX+14)+'px';t.style.top=(e.clientY+10)+'px'}
+
+async function traces(){const el=$('#traces');try{const rows=await api('/api/traces?limit=100');
+  el.innerHTML=`<div class="card"><h2>Recent runs</h2>${rows.length?`<table><tr><th>Trace</th><th>Project</th><th>Started</th><th class="n">LLM</th><th class="n">Tools</th><th class="n">Guardrail blocks</th><th class="n">Cost</th></tr>
+   ${rows.map(r=>`<tr><td><a onclick="trace('${esc(r.trace_id)}')">${esc(r.trace_id)}</a></td><td>${esc(r.project)}</td><td class="muted">${when(r.started)}</td>
+    <td class="n">${r.llm_calls}</td><td class="n">${r.tool_calls}</td><td class="n">${r.guardrail_blocks?`<span class="status-fail">${r.guardrail_blocks}</span>`:0}</td><td class="n">${usd(r.cost_usd)}</td></tr>`).join('')}</table>`
+   :'<div class="empty">No traces yet.</div>'}</div><div id="spans"></div>`}catch(e){err(el,e)}}
+async function trace(id){const s=await api('/api/traces/'+encodeURIComponent(id));
+  $('#spans').innerHTML=`<div class="card"><h2>Trace ${esc(id)}</h2><table><tr><th>Kind</th><th>Name</th><th class="n">ms</th><th>Model</th><th class="n">Tokens in/out</th><th class="n">Cost</th><th>Details</th></tr>
+   ${s.map(x=>`<tr><td><span class="tag">${esc(x.kind)}</span></td><td class="${x.attrs.passed===false||x.attrs.error?'status-fail':''}">${esc(x.name)}</td>
+    <td class="n">${x.duration_ms??''}</td><td class="muted">${esc(x.model||'')}</td><td class="n">${x.input_tokens||''}${x.output_tokens?' / '+x.output_tokens:''}</td>
+    <td class="n">${x.cost_usd?usd(x.cost_usd):''}</td><td><pre>${esc(JSON.stringify(x.attrs))}</pre></td></tr>`).join('')}</table></div>`;
+  $('#spans').scrollIntoView({behavior:'smooth'})}
+
+async function audit(){const el=$('#audit');try{const rows=await api('/api/audit?limit=200');
+  el.innerHTML=`<div class="card"><h2>MCP tool calls (CRM, ERP, SQL servers)</h2>${rows.length?`<table><tr><th>Time</th><th>Server</th><th>Tool</th><th>Arguments</th><th>Result</th></tr>
+   ${rows.map(r=>`<tr><td class="muted">${when(r.ts)}</td><td>${esc(r.server)}</td><td>${esc(r.tool)}</td><td><pre>${esc(r.args)}</pre></td>
+    <td class="${r.ok?'status-ok':'status-fail'}">${r.ok?'ok':esc(r.error)}</td></tr>`).join('')}</table>`:'<div class="empty">No MCP calls recorded yet.</div>'}</div>`}catch(e){err(el,e)}}
+
+const views={approvals,costs,traces,audit};let cur='approvals';
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('on',x===b));
+  for(const k in views)$('#'+k).hidden=k!==b.dataset.tab;cur=b.dataset.tab;views[cur]()});
+function load(){tiles();views[cur]()}load();setInterval(()=>{if(!document.hidden)tiles()},15000);
+</script></body></html>
