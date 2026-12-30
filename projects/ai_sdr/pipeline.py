@@ -14,6 +14,7 @@ import json
 import os
 import re
 import sqlite3
+import threading
 import time
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -102,10 +103,15 @@ class Outbox:
         if "message_id" not in {r[1] for r in self.db.execute("PRAGMA table_info(outbox)")}:
             self.db.execute("ALTER TABLE outbox ADD COLUMN message_id TEXT")
         self.daily_cap = daily_cap
+        self.lock = threading.Lock()  # leads are processed in parallel threads
         self.sender = sender
         self.unsubscribe = unsubscribe or os.getenv("SDR_UNSUBSCRIBE_URL", "")
 
     def deliver(self, to: str, subject: str, body: str) -> int:
+        with self.lock:
+            return self._deliver(to, subject, body)
+
+    def _deliver(self, to: str, subject: str, body: str) -> int:
         sent_today = self.db.execute("SELECT COUNT(*) FROM outbox WHERE ts > ?", (time.time() - 86400,)).fetchone()[0]
         if sent_today >= self.daily_cap:
             raise RuntimeError(f"daily send cap of {self.daily_cap} reached")
@@ -121,6 +127,10 @@ class Outbox:
         return int(cur.lastrowid)
 
     def sent(self) -> list[dict[str, Any]]:
+        with self.lock:
+            return self._sent()
+
+    def _sent(self) -> list[dict[str, Any]]:
         return [dict(zip(["id", "ts", "to", "subject", "body", "message_id"], r))
                 for r in self.db.execute("SELECT id, ts, to_email, subject, body, message_id FROM outbox")]
 
