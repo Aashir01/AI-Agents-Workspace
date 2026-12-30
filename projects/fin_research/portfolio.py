@@ -38,6 +38,9 @@ class Accounts:
             CREATE TABLE IF NOT EXISTS trades (id INTEGER PRIMARY KEY AUTOINCREMENT, ts REAL, name TEXT, ticker TEXT,
                 side TEXT, qty INTEGER, price REAL, rationale TEXT);""")
 
+    def accounts(self) -> list[str]:
+        return [r[0] for r in self.db.execute("SELECT name FROM accounts ORDER BY name")]
+
     def open(self, name: str, cash: float = 100_000.0, strategy: str = "") -> None:
         self.db.execute("INSERT OR IGNORE INTO accounts VALUES (?,?,?)", (name, cash, strategy))
         self.db.commit()
@@ -177,6 +180,17 @@ class AlertEngine:
             self.sent.add((a.ticker, a.kind + a.message))
             self.notify(a)
         return fresh
+
+
+def notifier_adapter(notifier) -> Callable[[Alert], None]:
+    """Send alerts through an ``agentkit.integrations`` notifier (Slack, webhook, console)."""
+    icons = {"high": "!!", "medium": "!", "low": "i"}
+
+    def send(a: Alert) -> None:
+        notifier.notify(f"[{icons.get(a.severity, '')}] {a.ticker} {a.kind.replace('_', ' ')}", a.message,
+                        fields={"severity": a.severity, "ticker": a.ticker})
+
+    return send
 
 
 def webhook_notifier(url: str) -> Callable[[Alert], None]:  # pragma: no cover - network

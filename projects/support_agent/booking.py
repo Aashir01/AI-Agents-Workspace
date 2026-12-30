@@ -6,6 +6,7 @@ import secrets
 import sqlite3
 from datetime import date, datetime, timedelta
 from pathlib import Path
+from typing import Any
 
 from .industries import Industry
 
@@ -42,19 +43,29 @@ def parse_time(text: str) -> str | None:
 
 
 class AppointmentBook:
-    def __init__(self, industry: Industry, path: str | Path = ":memory:", slot_minutes: int = 30) -> None:
+    def __init__(self, industry: Industry, path: str | Path = ":memory:", slot_minutes: int = 30,
+                 calendar: Any | None = None) -> None:
+        """``calendar`` (optional) is an external calendar, e.g. Google Calendar: its busy times are
+        removed from the offered slots and every booking is mirrored into it."""
         self.industry = industry
         self.slot = slot_minutes
+        self.calendar = calendar
         self.db = sqlite3.connect(str(path), check_same_thread=False)
         self.db.execute("""CREATE TABLE IF NOT EXISTS appointments (
             ref TEXT PRIMARY KEY, service TEXT, start TEXT, end TEXT, name TEXT, contact TEXT,
             notes TEXT, status TEXT DEFAULT 'booked')""")
+        if "event_id" not in {r[1] for r in self.db.execute("PRAGMA table_info(appointments)")}:
+            self.db.execute("ALTER TABLE appointments ADD COLUMN event_id TEXT")
         self.db.commit()
 
     def _booked(self, day: date) -> list[tuple[datetime, datetime]]:
         rows = self.db.execute("SELECT start, end FROM appointments WHERE status='booked' AND start LIKE ?",
                                (f"{day.isoformat()}%",)).fetchall()
-        return [(datetime.fromisoformat(a), datetime.fromisoformat(b)) for a, b in rows]
+        spans = [(datetime.fromisoformat(a), datetime.fromisoformat(b)) for a, b in rows]
+        if self.calendar is not None:
+            begin = datetime.combine(day, datetime.min.time())
+            spans += self.calendar.busy(begin, begin + timedelta(days=1))
+        return spans
 
     def available_slots(self, service: str, day: date, limit: int = 6, now: datetime | None = None,
                         after: str | None = None) -> list[str]:
@@ -88,21 +99,30 @@ class AppointmentBook:
             raise ValueError(f"{start} is not available for {svc.name}")
         end = begin + timedelta(minutes=svc.minutes)
         ref = "BK-" + secrets.token_hex(3).upper()
-        self.db.execute("INSERT INTO appointments(ref,service,start,end,name,contact,notes) VALUES (?,?,?,?,?,?,?)",
-                        (ref, svc.name, begin.isoformat(), end.isoformat(), name, contact, notes))
+        event_id = None
+        if self.calendar is not None:
+            event_id = self.calendar.create_event(f"{svc.name} - {name} ({ref})", begin, end,
+                                                  attendee=contact if "@" in contact else "",
+                                                  description=f"Booked by AI assistant. Contact: {contact}. {notes}")
+        self.db.execute("INSERT INTO appointments(ref,service,start,end,name,contact,notes,event_id) "
+                        "VALUES (?,?,?,?,?,?,?,?)",
+                        (ref, svc.name, begin.isoformat(), end.isoformat(), name, contact, notes, event_id))
         self.db.commit()
         return {"reference": ref, "service": svc.name, "start": start, "duration_min": svc.minutes, "name": name}
 
     def cancel(self, reference: str) -> dict:
-        cur = self.db.execute("UPDATE appointments SET status='cancelled' WHERE ref=? AND status='booked'", (reference,))
-        self.db.commit()
-        if cur.rowcount == 0:
+        row = self.db.execute("SELECT event_id FROM appointments WHERE ref=? AND status='booked'", (reference,)).fetchone()
+        if row is None:
             raise ValueError(f"No active booking with reference {reference}")
+        if row[0] and self.calendar is not None:
+            self.calendar.cancel_event(row[0])
+        self.db.execute("UPDATE appointments SET status='cancelled' WHERE ref=?", (reference,))
+        self.db.commit()
         return {"reference": reference, "status": "cancelled"}
 
     def all(self) -> list[dict]:
-        cols = ["ref", "service", "start", "end", "name", "contact", "notes", "status"]
-        return [dict(zip(cols, r)) for r in self.db.execute("SELECT * FROM appointments ORDER BY start")]
+        cols = ["ref", "service", "start", "end", "name", "contact", "notes", "status", "event_id"]
+        return [dict(zip(cols, r)) for r in self.db.execute(f"SELECT {', '.join(cols)} FROM appointments ORDER BY start")]
 
 
 # Demo order data for the e-commerce vertical.

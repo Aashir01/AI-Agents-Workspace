@@ -13,8 +13,8 @@ import argparse
 from agentkit import claude_available
 
 from .agents import DISCLAIMER, StockPickerCrew, Trader, news_digest
-from .market import SampleMarket
-from .portfolio import Accounts, AlertEngine
+from .market import market_from_env
+from .portfolio import Accounts, AlertEngine, notifier_adapter
 from .screener import ScreenCriteria, screen
 
 
@@ -41,8 +41,10 @@ def main() -> None:
     al.add_argument("--watch", nargs="*", default=[])
     a = ap.parse_args()
 
-    market = SampleMarket()
-    print(f"[{'Claude' if claude_available() else 'offline mock'} mode · sample market of fictional companies]\n")
+    market = market_from_env()
+    kind = type(market).__name__.replace("Market", "").lower() or "sample"
+    label = "sample market of fictional companies" if kind == "sample" else f"live data via {kind}"
+    print(f"[{'Claude' if claude_available() else 'offline mock'} mode · {label}]\n")
     if a.cmd == "screen":
         rows = screen(market, ScreenCriteria(sectors=a.sector, max_pe=a.max_pe, min_revenue_growth=a.min_growth,
                                              min_dividend_yield=a.min_yield, uptrend_only=a.uptrend))
@@ -75,8 +77,15 @@ def main() -> None:
             print(f"  equity ${r['equity']:,.2f} | cash ${r['cash']:,.2f} | positions "
                   + ", ".join(f"{p['ticker']} {p['weight']:.0%}" for p in r["positions"]) + "\n")
     elif a.cmd == "alerts":
+        from pathlib import Path
+
+        Path(a.db).parent.mkdir(parents=True, exist_ok=True)
         acc = Accounts(market, a.db)
-        alerts = AlertEngine(market, acc).scan(a.account, a.watch)
+        if a.account not in acc.accounts():
+            acc.open(a.account)
+        from agentkit.integrations import notifier_from_env
+
+        alerts = AlertEngine(market, acc, notify=notifier_adapter(notifier_from_env())).scan(a.account, a.watch)
         print(f"{len(alerts)} alert(s) for {a.account}")
 
 

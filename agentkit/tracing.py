@@ -26,10 +26,24 @@ class Span:
 
 
 class Tracer:
-    def __init__(self, path: str | Path | None = None, trace_id: str | None = None) -> None:
+    def __init__(self, path: str | Path | None = None, trace_id: str | None = None, *, project: str = "default",
+                 exporters: list[Any] | None = None) -> None:
+        """``exporters`` receive every span (ops DB, OpenTelemetry...). By default they are
+        switched on from the environment: ``AGENTKIT_OPS_DB`` and ``OTEL_EXPORTER_OTLP_ENDPOINT``."""
         self.trace_id = trace_id or uuid.uuid4().hex[:16]
         self.spans: list[Span] = []
         self.path = Path(path) if path else None
+        self.project = project
+        if exporters is None:
+            from .ops import default_exporters
+
+            exporters = default_exporters(project)
+        self.exporters = exporters
+
+    def new_trace(self, trace_id: str | None = None) -> str:
+        """Start a new trace id (e.g. one per conversation or job) on a long-lived tracer."""
+        self.trace_id = trace_id or uuid.uuid4().hex[:16]
+        return self.trace_id
 
     def record(self, kind: str, name: str, **attrs: Any) -> Span:
         s = Span(kind, name, self.trace_id, attrs=_jsonable(attrs))
@@ -56,6 +70,11 @@ class Tracer:
             self.path.parent.mkdir(parents=True, exist_ok=True)
             with self.path.open("a") as f:
                 f.write(json.dumps(asdict(s)) + "\n")
+        for exp in self.exporters:
+            try:
+                exp.export(s)
+            except Exception:  # telemetry must never break the agent
+                pass
 
     def summary(self) -> dict[str, Any]:
         llm = [s for s in self.spans if s.kind == "llm"]

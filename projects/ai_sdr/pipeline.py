@@ -11,6 +11,7 @@ from __future__ import annotations
 import concurrent.futures as cf
 import csv
 import json
+import os
 import re
 import sqlite3
 import time
@@ -91,23 +92,37 @@ def score_lead(c: dict[str, Any], icp: ICP) -> LeadScore:
 
 # --------------------------------------------------------------------- outbox
 class Outbox:
-    """Where approved emails go. Swap ``deliver`` for SMTP / SendGrid / Gmail API in production."""
+    """Send log with a daily cap. ``sender`` does the real delivery (file outbox, SMTP, SendGrid
+    or Gmail - see ``agentkit.integrations.email_from_env``); without one, emails are only logged."""
 
-    def __init__(self, path: str | Path = ":memory:", daily_cap: int = 50) -> None:
+    def __init__(self, path: str | Path = ":memory:", daily_cap: int = 50, sender: Any | None = None,
+                 unsubscribe: str = "") -> None:
         self.db = sqlite3.connect(str(path), check_same_thread=False)
         self.db.execute("CREATE TABLE IF NOT EXISTS outbox (id INTEGER PRIMARY KEY, ts REAL, to_email TEXT, subject TEXT, body TEXT)")
+        if "message_id" not in {r[1] for r in self.db.execute("PRAGMA table_info(outbox)")}:
+            self.db.execute("ALTER TABLE outbox ADD COLUMN message_id TEXT")
         self.daily_cap = daily_cap
+        self.sender = sender
+        self.unsubscribe = unsubscribe or os.getenv("SDR_UNSUBSCRIBE_URL", "")
 
     def deliver(self, to: str, subject: str, body: str) -> int:
         sent_today = self.db.execute("SELECT COUNT(*) FROM outbox WHERE ts > ?", (time.time() - 86400,)).fetchone()[0]
         if sent_today >= self.daily_cap:
             raise RuntimeError(f"daily send cap of {self.daily_cap} reached")
-        cur = self.db.execute("INSERT INTO outbox(ts,to_email,subject,body) VALUES (?,?,?,?)", (time.time(), to, subject, body))
+        message_id = ""
+        if self.sender is not None:
+            from agentkit.integrations import EmailMessage
+
+            message_id = self.sender.send(EmailMessage(to=to, subject=subject, body=body,
+                                                       unsubscribe=self.unsubscribe))
+        cur = self.db.execute("INSERT INTO outbox(ts,to_email,subject,body,message_id) VALUES (?,?,?,?,?)",
+                              (time.time(), to, subject, body, message_id))
         self.db.commit()
         return int(cur.lastrowid)
 
     def sent(self) -> list[dict[str, Any]]:
-        return [dict(zip(["id", "ts", "to", "subject", "body"], r)) for r in self.db.execute("SELECT * FROM outbox")]
+        return [dict(zip(["id", "ts", "to", "subject", "body", "message_id"], r))
+                for r in self.db.execute("SELECT id, ts, to_email, subject, body, message_id FROM outbox")]
 
 
 # ------------------------------------------------------------------ compliance
@@ -161,13 +176,18 @@ class LeadResult:
 class SDRPipeline:
     def __init__(self, icp: ICP | None = None, llm: Any | None = None, approver: Approver | None = None,
                  crm_db: str | Path | None = ":memory:", outbox: Outbox | None = None,
-                 db: ProspectDB | None = None, tracer: Tracer | None = None) -> None:
+                 db: ProspectDB | None = None, tracer: Tracer | None = None, crm_sync: Any | None = None,
+                 memory: Any | None = None) -> None:
+        from agentkit.integrations.crm import crm_sync_from_env
+
         self.icp = icp or ICP()
         self.db = db or ProspectDB()
         self.llm = llm or get_llm(mock_policy)
         self.approver = approver or AutoApprover(True)
         self.outbox = outbox or Outbox()
-        self.tracer = tracer or Tracer()
+        self.tracer = tracer or Tracer(project="ai_sdr")
+        self.crm_sync = crm_sync or crm_sync_from_env()  # mirror into HubSpot when configured
+        self.memory = memory
         self.crm_server = crm_server.create_server(crm_db, seed_data=False)
         self.crm = {t.name: t for t in tools_from_server(self.crm_server)}
 
@@ -241,7 +261,7 @@ class SDRPipeline:
             schema=ManagerPick)
 
     def _send_tool(self, c: dict[str, Any]):
-        outbox, crm = self.outbox, self.crm
+        outbox, crm, sync, memory = self.outbox, self.crm, self.crm_sync, self.memory
 
         @tool(requires_approval=True)
         def send_email(to: str, subject: str, body: str) -> dict:
@@ -249,6 +269,10 @@ class SDRPipeline:
             mid = outbox.deliver(to, subject, body)
             crm["log_activity"].run({"email": to, "kind": "email_sent", "subject": subject, "body": body})
             crm["update_stage"].run({"email": to, "stage": "contacted"})
+            sync.log_email(email=to, subject=subject, body=body)
+            sync.set_stage(email=to, stage="contacted")
+            if memory is not None:
+                memory.remember(to, f"Sent cold email '{subject}'", kind="outreach", source="ai_sdr")
             return {"message_id": mid}
 
         return send_email
@@ -265,6 +289,8 @@ class SDRPipeline:
         self.crm["upsert_lead"].run({"company": c["name"], "domain": c["domain"], "name": ct["name"], "title": ct["title"],
                                      "email": ct["email"], "industry": c["industry"], "size": c["size"],
                                      "country": c["country"], "score": score.fit_score})
+        self.crm_sync.upsert_lead(email=ct["email"], name=ct["name"], company=c["name"], title=ct["title"],
+                                  domain=c["domain"])
         raw = {"company": c, "news": self.db.news.get(c["name"], [])}
         r.brief = self.research(c)
         self.crm["update_stage"].run({"email": ct["email"], "stage": "researched"})
@@ -294,6 +320,17 @@ class SDRPipeline:
         else:
             r.status = "pending_approval"
         return r
+
+    def send_approved(self, queue: Any) -> list[dict[str, Any]]:
+        """Send emails a reviewer approved in the dashboard (items queued by a ``QueueApprover``)."""
+        sent = []
+        for item in queue.claim("approval"):
+            if item.payload.get("tool") != "send_email":
+                continue
+            args = item.payload["input"]
+            self._send_tool({}).run(args)
+            sent.append({"queue_id": item.id, "to": args["to"], "subject": args["subject"]})
+        return sent
 
     def run(self, limit: int = 5, min_tier: str = "B", workers: int = 3) -> list[LeadResult]:
         leads = self.find(limit, min_tier)

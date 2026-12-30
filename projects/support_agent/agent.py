@@ -83,12 +83,16 @@ class GroundedIfKB(Guard):
 
 class SupportAgent:
     def __init__(self, industry: str = "clinic", llm: Any | None = None, db_path: str | Path = ":memory:",
-                 queue: ApprovalQueue | None = None, tracer: Tracer | None = None) -> None:
+                 queue: ApprovalQueue | None = None, tracer: Tracer | None = None, calendar: Any | None = None,
+                 memory: Any | None = None, docs: str | Path | None = None) -> None:
+        from agentkit.integrations.calendar import calendar_from_env
+
         self.industry = INDUSTRIES[industry]
-        self.kb = KnowledgeBase.from_folder(self.industry.docs)
-        self.book = AppointmentBook(self.industry, db_path)
-        self.queue = queue or ApprovalQueue()
-        self.tracer = tracer or Tracer()
+        self.kb = KnowledgeBase.from_folder(docs or self.industry.docs)
+        self.book = AppointmentBook(self.industry, db_path, calendar=calendar or calendar_from_env())
+        self.queue = queue or ApprovalQueue.shared("support_agent")
+        self.tracer = tracer or Tracer(project="support_agent")
+        self.memory = memory
         self.sessions: dict[str, Session] = {}
         self._current: Session | None = None
         self.llm = llm or get_llm(make_mock_policy(self.industry, self.book))

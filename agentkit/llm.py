@@ -26,8 +26,11 @@ DEFAULT_MODEL = "claude-opus-5-5"
 
 # USD per million tokens (input, output) - used for cost tracking in traces.
 PRICING = {
+    "claude-fable-5-2": (8.0, 40.0),
     "claude-fable-5-1": (10.0, 50.0),
+    "claude-opus-5-6": (4.0, 20.0),
     "claude-opus-5-5": (4.0, 20.0),
+    "claude-sonnet-5-6": (2.0, 10.0),
     "claude-sonnet-5-5": (2.0, 10.0),
     "claude-haiku-5-5": (0.10, 0.50),
 }
@@ -54,7 +57,8 @@ class Usage:
 
     def cost(self, model: str) -> float:
         inp, out = PRICING.get(model, PRICING[DEFAULT_MODEL])
-        return (self.input_tokens * inp + self.output_tokens * out) / 1_000_000
+        # Cache reads bill at 0.1x the input rate.
+        return (self.input_tokens * inp + self.cache_read_tokens * inp * 0.1 + self.output_tokens * out) / 1_000_000
 
 
 @dataclass

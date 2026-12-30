@@ -3,15 +3,20 @@
     python -m ai_sdr --limit 5                 # approve each send interactively
     python -m ai_sdr --limit 5 --auto-approve  # demo: approve everything
     python -m ai_sdr --import leads.csv --tier A
+    python -m ai_sdr --limit 5 --queue         # queue sends for approval in the dashboard
+    python -m ai_sdr --send-approved           # worker: send what reviewers approved
+
+Delivery uses EMAIL_BACKEND (file | smtp | sendgrid | gmail; default: .eml files in output/outbox).
 """
 from __future__ import annotations
 
 import argparse
 from pathlib import Path
 
-from agentkit import AutoApprover, ConsoleApprover, claude_available
+from agentkit import ApprovalQueue, AutoApprover, ConsoleApprover, QueueApprover, claude_available
+from agentkit.integrations import email_from_env
 
-from .pipeline import SDRPipeline
+from .pipeline import Outbox, SDRPipeline
 
 
 def main() -> None:
@@ -20,10 +25,19 @@ def main() -> None:
     ap.add_argument("--tier", default="B", choices=["A", "B", "C"])
     ap.add_argument("--import", dest="csv", help="CSV of extra prospects")
     ap.add_argument("--auto-approve", action="store_true")
+    ap.add_argument("--queue", action="store_true", help="queue sends for review (AGENTKIT_OPS_DB dashboard)")
+    ap.add_argument("--send-approved", action="store_true", help="send emails approved in the dashboard")
     ap.add_argument("--crm-db", default=None, help="CRM SQLite path (default: shared ~/.ai-agents-workspace/crm.sqlite3)")
     ap.add_argument("--out", default="output/sdr_campaign.md")
     a = ap.parse_args()
-    p = SDRPipeline(approver=AutoApprover(True) if a.auto_approve else ConsoleApprover(), crm_db=a.crm_db)
+    queue = ApprovalQueue.shared("ai_sdr")
+    approver = (AutoApprover(True) if a.auto_approve else QueueApprover(queue) if a.queue else ConsoleApprover())
+    outbox = Outbox(Path(a.out).parent / "outbox.sqlite3", sender=email_from_env(Path(a.out).parent / "outbox"))
+    p = SDRPipeline(approver=approver, crm_db=a.crm_db, outbox=outbox)
+    if a.send_approved:
+        for s in p.send_approved(queue):
+            print(f"sent queue item #{s['queue_id']} -> {s['to']}: {s['subject']}")
+        return
     if a.csv:
         print(f"imported {p.db.import_csv(a.csv)} prospects")
     print(f"AI SDR ({'Claude' if claude_available() else 'offline mock'} mode)\n")

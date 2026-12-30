@@ -139,6 +139,21 @@ class YFinanceMarket:  # pragma: no cover - requires network + optional dependen
         return [{"date": "", "headline": n.get("title", ""), "label": ""} for n in yf.Ticker(ticker).news[:5]]
 
 
+def market_from_env() -> "Market":
+    """MARKET_BACKEND = sample (default) | yfinance | alphavantage; MARKET_UNIVERSE = comma-separated tickers."""
+    import os
+
+    backend = os.getenv("MARKET_BACKEND", "sample").lower()
+    universe = [t.strip() for t in os.getenv("MARKET_UNIVERSE", "AAPL,MSFT,NVDA,JNJ,XOM,KO").split(",") if t.strip()]
+    if backend == "yfinance":
+        return YFinanceMarket(universe)
+    if backend == "alphavantage":
+        from agentkit.integrations.market_data import AlphaVantageMarket
+
+        return AlphaVantageMarket(universe)
+    return SampleMarket()
+
+
 # ----------------------------------------------------------------- analytics
 def rsi(prices: np.ndarray, period: int = 14) -> float:
     d = np.diff(prices[-(period + 1):])
