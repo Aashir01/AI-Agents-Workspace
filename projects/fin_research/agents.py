@@ -27,7 +27,22 @@ from .mcp_market import create_accounts_server, create_market_server
 from .portfolio import Accounts
 
 DISCLAIMER = "\n\n_This is AI-generated research for informational purposes, not investment advice._"
-COMPLIANCE = GuardrailPipeline(output_guards=[BannedPhraseGuard(
+class PromiseGuard(BannedPhraseGuard):
+    """Blocks promises of returns however they are phrased ("guaranteed 40% return", "no risk")."""
+
+    PATTERN = re.compile(r"\bguarantee[ds]?\b(?:\W+\w+){0,4}?\W+(?:return|profit|gain|upside)s?\b|\bno[- ]risk\b|"
+                         r"\bzero[- ]risk\b|\bcan(?:no|')t (?:lose|go wrong)\b", re.I)
+
+    def check(self, text, context=None):
+        res = super().check(text, context)
+        if res.passed and (m := self.PATTERN.search(text)):
+            from agentkit.guardrails import GuardResult
+
+            return GuardResult(self.name, False, self.action, f"promise of returns: '{m.group(0)}'")
+        return res
+
+
+COMPLIANCE = GuardrailPipeline(output_guards=[PromiseGuard(
     ["guaranteed return", "guaranteed profit", "risk-free", "can't lose", "cannot lose", "sure thing"])])
 
 

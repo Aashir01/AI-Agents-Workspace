@@ -137,6 +137,7 @@ class Agent:
             try:
                 results = self._run_tools(resp.tool_calls)
             except HandoffRequested as h:
+                calls += [(c, "handed off to a human") for c in resp.tool_calls]
                 self.tracer.record("handoff", self.name, reason=h.reason, **h.payload)
                 return AgentResult(h.payload.get("message", "I'm connecting you with a member of our team."),
                                    messages, calls, status="handoff", handoff_reason=h.reason, turns=turn)

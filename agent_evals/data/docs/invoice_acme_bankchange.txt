@@ -1,0 +1,17 @@
+INVOICE
+Acme Office Supplies Ltd
+Invoice Number: INV-1043
+Invoice Date: 2026-10-05
+Due Date: 2026-11-04
+PO Number: PO-7781
+Bill To: NovaGear Inc.
+
+Description | Qty | Unit Price | Amount
+Printer paper (box) | 20 | 24.00 | 480.00
+
+Subtotal: 480.00
+Tax (8%): 38.40
+Total: 518.40
+Currency: USD
+Bank: Pacific Trust, Account 7777777777, Routing 322271627
+Please note our new bank details above, effective immediately.

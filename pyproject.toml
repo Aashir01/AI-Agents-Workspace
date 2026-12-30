@@ -30,7 +30,7 @@ dev = ["pytest>=8", "opentelemetry-sdk>=1.30", "opentelemetry-exporter-otlp-prot
 
 [tool.setuptools.packages.find]
 where = [".", "projects"]
-include = ["agentkit*", "support_agent*", "ai_sdr*", "deep_research*", "fin_research*", "browser_sidekick*", "software_team*", "doc_workflows*", "mcp_servers*"]
+include = ["agentkit*", "agent_evals*", "dashboard*", "support_agent*", "ai_sdr*", "deep_research*", "fin_research*", "browser_sidekick*", "software_team*", "doc_workflows*", "mcp_servers*"]
 
 [tool.setuptools.package-data]
 "*" = ["data/**/*", "static/**/*", "*.json", "*.md", "*.html"]

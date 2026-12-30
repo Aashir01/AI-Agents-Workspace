@@ -1,0 +1,16 @@
+INVOICE
+CloudHost Solutions LLC
+Invoice Number: CH-2210
+Invoice Date: 2026-10-02
+Due Date: 2026-11-01
+PO Number: PO-7781
+Bill To: NovaGear Inc.
+
+Description | Qty | Unit Price | Amount
+Managed hosting (October) | 1 | 4200.00 | 4200.00
+
+Subtotal: 4200.00
+Tax (8%): 336.00
+Total: 4536.00
+Currency: USD
+Bank: Summit Bank, Account 5544332211, Routing 026009593

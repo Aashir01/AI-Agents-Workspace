@@ -1,0 +1,17 @@
+INVOICE
+Acme Office Supplies Ltd
+Invoice Number: INV-1050
+Invoice Date: 2026-10-20
+Due Date: 2026-11-19
+PO Number: PO-7781
+Bill To: NovaGear Inc.
+
+Description | Qty | Unit Price | Amount
+Whiteboard markers | 30 | 2.50 | 75.00
+Sticky notes | 40 | 1.25 | 50.00
+
+Subtotal: 125.00
+Tax (8%): 10.00
+Total: 135.00
+Currency: USD
+Bank: First National, Account 0012345678, Routing 021000021

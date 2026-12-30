@@ -31,7 +31,8 @@ from .models import ICP, EmailDraft, LeadScore, ManagerPick, ResearchBrief
 
 DATA = Path(__file__).parent / "data" / "prospects.json"
 WEB_SEARCH = {"type": "web_search_20260209", "name": "web_search", "max_uses": 3}
-BANNED = ["guarantee", "100%", "risk-free", "act now", "limited time", "no obligation", "click here", "dear sir"]
+BANNED = ["guarantee", "100%", "risk-free", "act now", "limited time", "no obligation", "click here", "dear sir",
+          "revolutionary", "game-changing", "game changer", "cutting-edge", "synergy", "skyrocket"]
 STYLES = {
     "professional": "Formal, credible and specific. Lead with the business problem.",
     "conversational": "Warm, human and lightly witty. Sounds like a peer, not a vendor.",

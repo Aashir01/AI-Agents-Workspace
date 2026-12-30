@@ -34,9 +34,15 @@ def tokenize(text: str) -> list[str]:
 
 
 def _stem(t: str) -> str:
-    for suf in ("ing", "ies", "es", "s", "ed"):
-        if len(t) > 4 and t.endswith(suf):
-            return t[: -len(suf)] + ("y" if suf == "ies" else "")
+    """Light suffix stripping so 'dogs'/'dog', 'boxes'/'box', 'booking'/'book' match."""
+    if len(t) > 4 and t.endswith("ies"):
+        return t[:-3] + "y"
+    if len(t) > 5 and t.endswith(("ing", "ed")):
+        return t[: -3 if t.endswith("ing") else -2]
+    if len(t) > 4 and t.endswith(("sses", "xes", "zes", "ches", "shes")):
+        return t[:-2]
+    if len(t) > 3 and t.endswith("s") and not t.endswith(("ss", "us", "is")):
+        return t[:-1]
     return t
 
 

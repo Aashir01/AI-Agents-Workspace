@@ -243,9 +243,11 @@ def _best_sentences(query: str, passages: str, n: int = 2) -> tuple[str, str]:
     q = set(terms(expand_query(query)))
     scored = []
     for rank, (src, rel, text) in enumerate(blocks):
+        heading = 1.5 * len(q & set(terms(src.split("§")[-1])))
         for sent in re.split(r"(?<=[.!?])\s+", text.strip()):
-            overlap = len(q & set(terms(sent))) + 1.5 * len(q & set(terms(src.split("§")[-1])))
-            scored.append((overlap - rank * 0.5, rank, sent, src))
+            own = len(q & set(terms(sent)))
+            # The sentence's own overlap counts double; the section heading picks the right block.
+            scored.append((2 * own + heading - rank * 0.5 if own else heading - rank * 0.5 - 1, rank, sent, src))
     scored.sort(key=lambda x: (-x[0], x[1]))
     if not scored or scored[0][0] <= 0:
         return "", ""

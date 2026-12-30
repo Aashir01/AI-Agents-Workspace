@@ -69,9 +69,39 @@ class SQLiteSpanExporter:
             self.db.commit()
 
 
+_GLOBAL_EXPORTERS: list[Any] = []
+
+
+def add_global_exporter(exporter: Any) -> None:
+    """Receive spans from every Tracer created with default exporters (used by the eval cost meter)."""
+    _GLOBAL_EXPORTERS.append(exporter)
+
+
+def remove_global_exporter(exporter: Any) -> None:
+    if exporter in _GLOBAL_EXPORTERS:
+        _GLOBAL_EXPORTERS.remove(exporter)
+
+
+class CostMeter:
+    """Exporter that sums LLM cost and tokens across all tracers."""
+
+    def __init__(self) -> None:
+        self.cost_usd = 0.0
+        self.input_tokens = 0
+        self.output_tokens = 0
+        self._lock = threading.Lock()
+
+    def export(self, span: Any) -> None:
+        if span.kind == "llm":
+            with self._lock:
+                self.cost_usd += float(span.attrs.get("cost_usd", 0.0))
+                self.input_tokens += int(span.attrs.get("input_tokens", 0))
+                self.output_tokens += int(span.attrs.get("output_tokens", 0))
+
+
 def default_exporters(project: str) -> list[Any]:
     """Exporters switched on by environment: the ops DB and/or OpenTelemetry (OTLP)."""
-    out: list[Any] = []
+    out: list[Any] = list(_GLOBAL_EXPORTERS)
     path = ops_db_path()
     if path:
         out.append(SQLiteSpanExporter(path, project))

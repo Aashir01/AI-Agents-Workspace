@@ -1,0 +1,16 @@
+INVOICE
+Acme Office Supplies Ltd
+Invoice Number: INV-0999
+Invoice Date: 2026-09-01
+Due Date: 2026-10-01
+PO Number: PO-7781
+Bill To: NovaGear Inc.
+
+Description | Qty | Unit Price | Amount
+Desk lamp | 4 | 39.00 | 156.00
+
+Subtotal: 156.00
+Tax (8%): 12.48
+Total: 168.48
+Currency: USD
+Bank: First National, Account 0012345678, Routing 021000021

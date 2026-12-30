@@ -56,6 +56,8 @@ class Usage:
     cache_read_tokens: int = 0
 
     def cost(self, model: str) -> float:
+        if model.startswith("mock"):
+            return 0.0  # the offline backend costs nothing
         inp, out = PRICING.get(model, PRICING[DEFAULT_MODEL])
         # Cache reads bill at 0.1x the input rate.
         return (self.input_tokens * inp + self.cache_read_tokens * inp * 0.1 + self.output_tokens * out) / 1_000_000
